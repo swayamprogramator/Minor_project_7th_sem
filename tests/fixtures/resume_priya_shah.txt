@@ -1,0 +1,6 @@
+Priya Shah
+Skills: Python, ML, SQL, Kubernetes
+Work Experience: 7+ years
+Projects:
+- Forecasting: Machine learning model for sales data analysis.
+Education: MSc Data Science

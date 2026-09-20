@@ -1,0 +1,11 @@
+{
+  "name": "resume-interview-platform",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "docker compose up --build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

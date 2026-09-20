@@ -1,0 +1,89 @@
+:root {
+  font-family: Inter, system-ui, sans-serif;
+  color: #172033;
+  background: #f5f7fb;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 800px;
+  margin: 5rem auto;
+  padding: 2rem;
+  background: white;
+  border-radius: 0.75rem;
+  box-shadow: 0 8px 30px rgb(23 32 51 / 10%);
+}
+
+.upload-form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+input[type="file"] {
+  padding: 0.75rem;
+  border: 1px solid #c8d0df;
+  border-radius: 0.4rem;
+}
+
+button {
+  width: fit-content;
+  padding: 0.7rem 1.1rem;
+  color: white;
+  background: #1769e0;
+  border: 0;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.error {
+  color: #b42318;
+  font-weight: 600;
+}
+
+.profile {
+  margin-top: 2rem;
+  padding: 1rem 1.25rem;
+  background: #f5f7fb;
+  border-radius: 0.5rem;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.profile-grid > div {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.profile-grid span,
+.profile-grid li {
+  color: #4b5870;
+}
+
+.profile-wide {
+  grid-column: 1 / -1;
+}
+
+.next-step {
+  margin-bottom: 0;
+  color: #1769e0;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+}

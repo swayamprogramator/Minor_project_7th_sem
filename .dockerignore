@@ -1,0 +1,16 @@
+.git
+.gitignore
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+node_modules
+frontend/node_modules
+frontend/dist
+.env
+*.db
+*.sqlite
+*.sqlite3
+*.log
+TEJAS_RESUME.pdf

@@ -1,0 +1,6 @@
+Sam Lee
+Technical Skills: JavaScript, ReactJS, Node.js, AWS
+Professional Experience: 2.5 years
+Projects:
+Portfolio: ReactJS dashboard hosted on AWS.
+Education: BEng Software Engineering

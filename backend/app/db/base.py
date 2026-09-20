@@ -1,0 +1,7 @@
+"""SQLAlchemy declarative base and JSON-friendly model types."""
+
+from sqlalchemy.orm import DeclarativeBase
+
+
+class Base(DeclarativeBase):
+    """Base class for all database models."""

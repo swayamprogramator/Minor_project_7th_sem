@@ -1,0 +1,7 @@
+Alex Doe
+Skills: Python, FastAPI, PostgreSQL, Docker
+Experience: 5 years building APIs.
+Projects:
+- Hiring API: Built a FastAPI service with PostgreSQL.
+- Deployments: Containerized services with Docker.
+Education: BSc Computer Science

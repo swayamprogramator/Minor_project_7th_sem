@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: interview
+      POSTGRES_USER: interview
+      POSTGRES_PASSWORD: interview
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U interview -d interview"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://interview:interview@postgres:5432/interview
+      LLM_SERVICE_URL: http://llm-service:8001
+      CONFIDENCE_SERVICE_URL: http://confidence-service:8002
+    ports:
+      - "8010:8010"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app/backend
+
+  llm-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.llm
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./llm-service:/app/llm-service
+
+  confidence-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.confidence
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./confidence-service:/app/confidence-service
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:8010
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules:/app/node_modules
+
+volumes:
+  postgres-data:
+  frontend-node-modules:
