@@ -1,0 +1,1 @@
+b43fd696ed59a508bdf57cb3696cd8ce6906a42236b835d1e4b55512a4410f36  transfer/qwen3-0.6b-v3-q4_k_m.gguf

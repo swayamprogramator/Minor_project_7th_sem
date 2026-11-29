@@ -39,6 +39,7 @@ def test_three_synthetic_resumes_extract_structured_profiles() -> None:
     profiles = [parse_resume_text(resume) for resume in RESUMES]
 
     assert profiles[0].experience_years == 5.0
+    assert profiles[0].candidate_name == "Alex Doe"
     assert profiles[0].experience
     assert {"python", "fastapi", "postgresql", "docker"} <= set(profiles[0].skills)
     assert profiles[1].experience_years == 2.5
@@ -54,6 +55,17 @@ def test_keyword_matching_normalizes_aliases_without_substring_false_positives()
     assert skills == ["javascript", "kubernetes", "machine learning", "postgresql", "react"]
     assert "java" not in match_skills("We use JavaScript only.")
     assert match_skills("React.js, HTML5, CSS3, GitHub") == ["css", "git", "html", "react"]
+
+
+@pytest.mark.parametrize("label,canonical", [
+    (" Python. ", "python"), ("NUMPY,", "numpy"), ("CSS 3", "css"),
+    ("GitHub", "git"), ("HTML5", "html"), ("React.js", "react"),
+    ("react JS", "react"), ("git hub", "git"), ("html 5", "html"),
+])
+def test_skill_label_normalization_handles_punctuation_case_and_aliases(label, canonical):
+    from app.services.resume_parser import normalize_skill
+
+    assert normalize_skill(label) == canonical
 
 
 def test_domains_are_based_on_related_skills_not_python_alone() -> None:

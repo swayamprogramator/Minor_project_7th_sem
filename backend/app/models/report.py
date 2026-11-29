@@ -3,8 +3,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, func
-from sqlalchemy.dialects.postgresql import JSON
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, JSON, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base

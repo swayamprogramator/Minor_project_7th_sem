@@ -7,10 +7,12 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import settings
 from app.db.base import Base
-from app.models import *  # noqa: F403
+from app import models as _models  # noqa: F401 - registers model metadata
 
 config = context.config
-config.set_main_option("sqlalchemy.url", settings.database_url)
+if settings.database_url is None:
+    raise RuntimeError("Database URL is not configured")
+config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 if config.config_file_name is not None and config.get_section("loggers"):
     fileConfig(config.config_file_name)
 

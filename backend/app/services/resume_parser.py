@@ -17,7 +17,7 @@ SKILL_TAXONOMY: dict[str, tuple[str, ...]] = {
     "java": ("java",),
     "c++": ("c++", "cpp"),
     "sql": ("sql",),
-    "react": ("react", "reactjs", "react.js"),
+    "react": ("react", "reactjs", "react.js", "react js"),
     "fastapi": ("fastapi",),
     "django": ("django",),
     "flask": ("flask",),
@@ -34,9 +34,9 @@ SKILL_TAXONOMY: dict[str, tuple[str, ...]] = {
     "numpy": ("numpy",),
     "tensorflow": ("tensorflow",),
     "pytorch": ("pytorch",),
-    "git": ("git", "github"),
-    "html": ("html", "html5"),
-    "css": ("css", "css3"),
+    "git": ("git", "github", "git hub"),
+    "html": ("html", "html5", "html 5"),
+    "css": ("css", "css3", "css 3"),
     "redis": ("redis",),
     "rest api": ("rest api", "restful api", "rest"),
 }
@@ -44,6 +44,7 @@ SKILL_TAXONOMY: dict[str, tuple[str, ...]] = {
 _NORMALIZATION = {
     "reactjs": "react",
     "react.js": "react",
+    "react js": "react",
     "nodejs": "node.js",
     "node js": "node.js",
     "k8s": "kubernetes",
@@ -51,8 +52,11 @@ _NORMALIZATION = {
     "postgres": "postgresql",
     "ml": "machine learning",
     "html5": "html",
+    "html 5": "html",
     "css3": "css",
+    "css 3": "css",
     "github": "git",
+    "git hub": "git",
 }
 _SECTION_HEADINGS = re.compile(
     r"^\s*(projects?|work experience|professional experience|employment|"
@@ -97,9 +101,11 @@ class ResumeProfileData:
     """Structured output corresponding to the persisted ``ResumeProfile`` fields."""
 
     skills: list[str]
+    candidate_name: str | None
     experience_years: float | None
     experience: list[str]
     projects: list[str]
+    education: list[str]
     domain_tags: list[str]
 
     def to_dict(self) -> dict[str, object]:
@@ -121,6 +127,7 @@ def _normalize_resume_text(text: str) -> str:
 def normalize_skill(skill: str) -> str:
     """Normalize spelling and common aliases to a canonical taxonomy key."""
     value = re.sub(r"\s+", " ", skill.casefold().strip())
+    value = value.strip(" \t\r\n.,;:!?()[]{}\"'`")
     return _NORMALIZATION.get(value, value)
 
 
@@ -156,11 +163,17 @@ def extract_projects(text: str) -> list[str]:
     return extract_sections(text)[1][:20]
 
 
-def extract_sections(text: str) -> tuple[list[str], list[str]]:
-    """Separate work-experience content from personal-project content."""
+def extract_education(text: str) -> list[str]:
+    """Extract entries from an Education section without inferring credentials."""
+    return extract_sections(text)[2][:20]
+
+
+def extract_sections(text: str) -> tuple[list[str], list[str], list[str]]:
+    """Separate work experience, projects, and education section contents."""
     lines = [_clean_text(line) for line in text.splitlines()]
     experience: list[str] = []
     projects: list[str] = []
+    education: list[str] = []
     section: str | None = None
     for line in lines:
         if not line:
@@ -172,17 +185,24 @@ def extract_sections(text: str) -> tuple[list[str], list[str]]:
                 section = "projects"
             elif heading_name in _EXPERIENCE_SECTION_HEADINGS:
                 section = "experience"
+            elif heading_name in {"education", "certifications", "certification"}:
+                section = "education"
             else:
                 section = None
             continue
-        if section in {"experience", "projects"}:
+        if section in {"experience", "projects", "education"}:
             candidate = re.sub(r"^[-•*]\s*", "", line).strip()
             if not candidate:
                 continue
             project_heading = _PROJECT_HEADING.match(candidate)
             value = project_heading.group(1).strip() if project_heading and project_heading.group(1).strip() else candidate
-            (experience if section == "experience" else projects).append(value)
-    return experience[:20], projects[:20]
+            if section == "experience":
+                experience.append(value)
+            elif section == "projects":
+                projects.append(value)
+            else:
+                education.append(value)
+    return experience[:20], projects[:20], education[:20]
 
 
 def _extract_pdf(path: Path) -> str:
@@ -230,11 +250,29 @@ def parse_resume_text(text: str) -> ResumeProfileData:
         domains.add("data and machine learning")
     return ResumeProfileData(
         skills=skills,
+        candidate_name=extract_candidate_name(text),
         experience_years=extract_experience_years(text),
         experience=extract_sections(text)[0],
         projects=extract_sections(text)[1],
+        education=extract_sections(text)[2],
         domain_tags=sorted(domains),
     )
+
+
+def extract_candidate_name(text: str) -> str | None:
+    """Return a conservative first-line name candidate, or None when ambiguous."""
+    for raw_line in text.replace("\r", "\n").splitlines():
+        line = _clean_text(raw_line).strip("|•- ")
+        if not line:
+            continue
+        if len(line) > 80 or "@" in line or re.search(r"https?://|www\.|\d{4,}", line, re.I):
+            continue
+        if len(re.findall(r"[A-Za-z][A-Za-z'-]*", line)) < 2:
+            continue
+        if re.search(r"\b(resume|curriculum vitae|skills|experience|education|projects?)\b", line, re.I):
+            continue
+        return line[:120]
+    return None
 
 
 def parse_resume(path: str | Path) -> ResumeProfileData:

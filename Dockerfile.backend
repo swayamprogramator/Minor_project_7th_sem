@@ -8,6 +8,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./backend/
 COPY database/ ./database/
 
+# The sole Alembic configuration lives under database/.
+ENV ALEMBIC_CONFIG=/app/database/alembic.ini
+
 EXPOSE 8010
 
 CMD ["uvicorn", "app.main:app", "--app-dir", "backend", "--host", "0.0.0.0", "--port", "8010"]

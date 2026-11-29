@@ -2,15 +2,15 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: interview
-      POSTGRES_USER: interview
-      POSTGRES_PASSWORD: interview
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
       - "5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U interview -d interview"]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -20,23 +20,53 @@ services:
       context: .
       dockerfile: Dockerfile.backend
     environment:
-      DATABASE_URL: postgresql+psycopg://interview:interview@postgres:5432/interview
-      LLM_SERVICE_URL: http://llm-service:8001
-      CONFIDENCE_SERVICE_URL: http://confidence-service:8002
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      LLM_SERVICE_URL: ${LLM_SERVICE_URL:-http://llm-service:8001}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:5173}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      CONFIDENCE_SERVICE_URL: ${CONFIDENCE_SERVICE_URL:-http://confidence-service:8002}
+      UPLOAD_DIR: /app/uploads
+      MAX_UPLOAD_SIZE_BYTES: ${MAX_UPLOAD_SIZE_BYTES:-10485760}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/ready', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
     ports:
       - "8010:8010"
     depends_on:
       postgres:
         condition: service_healthy
+      confidence-service:
+        condition: service_healthy
     volumes:
       - ./backend:/app/backend
+      - ./uploads:/app/uploads
 
   llm-service:
+    profiles: ["local-llm"]
     build:
       context: .
       dockerfile: Dockerfile.llm
     ports:
       - "8001:8001"
+    environment:
+      MODEL_PATH: /app/llm-service/models/qwen3-0.6b-v3-q4_k_m.gguf
+      MODEL_THREADS: ${MODEL_THREADS:-2}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json,urllib.request; d=json.load(urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)); assert d.get('model_loaded') is True"]
+      interval: 10s
+      timeout: 3s
+      retries: 18
+      start_period: 90s
     volumes:
       - ./llm-service:/app/llm-service
 
@@ -46,6 +76,12 @@ services:
       dockerfile: Dockerfile.confidence
     ports:
       - "8002:8002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
     volumes:
       - ./confidence-service:/app/confidence-service
 
@@ -55,13 +91,17 @@ services:
       dockerfile: Dockerfile.frontend
     environment:
       VITE_API_PROXY_TARGET: http://backend:8010
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:5173}
     ports:
-      - "5173:5173"
+      - "5173:80"
     depends_on:
-      - backend
-    volumes:
-      - ./frontend:/app
-      - frontend-node-modules:/app/node_modules
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
 volumes:
   postgres-data:
